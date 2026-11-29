@@ -1,16 +1,16 @@
 <style>
 #overview[hidden],#node-map[hidden],#node-map-tabs[hidden]{display:none}
-#node-map-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,var(--line))}
-#node-map-tabs button{background:transparent;color:var(--muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 14px;font-weight:650;cursor:pointer}
-#node-map-tabs [aria-selected="true"]{color:var(--ink,var(--text));border-bottom-color:var(--accent,var(--blue))}
-#node-map-tabs button:focus-visible,#overview:focus-visible,#node-map:focus-visible,#node-map .map-pin:focus-visible{outline:2px solid var(--accent,var(--blue));outline-offset:2px;z-index:2}
+#node-map-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,#2d3b48)}
+#node-map-tabs button{background:transparent;color:var(--muted,#9aabba);border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 14px;font-weight:650;cursor:pointer}
+#node-map-tabs [aria-selected="true"]{color:var(--ink,#edf4f8);border-bottom-color:var(--accent,#78b9ff)}
+#node-map-tabs button:focus-visible,#overview:focus-visible,#node-map:focus-visible,#node-map .map-pin:focus-visible{outline:2px solid var(--accent,#78b9ff);outline-offset:2px;z-index:2}
 #node-map{--map-water:#f2f6fa;--map-land:#dce5ee;--map-edge:#9db0c0;--map-grid:#e1e8ef;--map-dot:#257de0}
 @media(prefers-color-scheme:dark){#node-map{--map-water:#101920;--map-land:#263b48;--map-edge:#405665;--map-grid:#26333e;--map-dot:#4c9ae9}}
 #node-map h2{margin-bottom:4px}
 #node-map h3{font-size:15px;margin:18px 0 4px}
 #node-map-summary{margin:0 0 14px}
-#node-map .map-frame{background:var(--map-water);border:1px solid var(--border,var(--line));border-radius:10px}
-#node-map-detail{margin:0;padding:9px 12px;border-bottom:1px solid var(--border,var(--line));background:var(--card,var(--panel));border-radius:9px 9px 0 0;overflow-wrap:anywhere}
+#node-map .map-frame{background:var(--map-water);border:1px solid var(--border,#2d3b48);border-radius:10px}
+#node-map-detail{margin:0;padding:9px 12px;border-top:1px solid var(--border,#2d3b48);background:var(--card,#17212b);border-radius:0 0 9px 9px;overflow-wrap:anywhere}
 #node-map .map-plot{position:relative;aspect-ratio:2;margin:14px}
 #node-map svg{display:block;width:100%;height:100%}
 #node-map .map-grid{fill:none;stroke:var(--map-grid);stroke-width:1;vector-effect:non-scaling-stroke}
@@ -18,10 +18,11 @@
 #node-map .map-pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
 #node-map .map-pin::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--map-dot);box-shadow:0 0 0 2px var(--map-water)}
 #node-map .map-pin[data-active]{z-index:1}
-#node-map .map-pin[data-active]::after{outline:2px solid var(--ink,var(--text));outline-offset:2px}
+#node-map .map-pin[data-active]::after{outline:2px solid var(--ink,#edf4f8);outline-offset:2px}
 #node-map table{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}
-#node-map th,#node-map td{padding:8px 6px;border-bottom:1px solid var(--border,var(--line));text-align:left;vertical-align:top}
-#node-map th:last-child,#node-map td:last-child{width:4rem;text-align:right;font-variant-numeric:tabular-nums}
+#node-map th,#node-map td{padding:8px 6px;border-bottom:1px solid var(--border,#2d3b48);text-align:left;vertical-align:top}
+#node-map th:last-child,#node-map td:last-child{width:4.5rem;text-align:right;font-variant-numeric:tabular-nums}
+#node-map th:last-child{white-space:nowrap}
 @media(forced-colors:active){
   #node-map .map-coast{fill:Canvas;stroke:CanvasText}
   #node-map .map-grid{stroke:CanvasText;opacity:.35}
@@ -37,7 +38,6 @@
   <h2>Node locations</h2>
   <p id="node-map-summary" class="sub muted">Waiting for node locations…</p>
   <div class="map-frame">
-    <p id="node-map-detail" class="sub muted" hidden>Point to or focus a marker for details.</p>
     <div class="map-plot" role="group" aria-label="Approximate node locations on the world map">
       <!-- Natural Earth 1:110m land, v5.1.2 (public domain). See https://www.naturalearthdata.com/about/terms-of-use/ -->
       <svg viewBox="0 0 720 360" aria-hidden="true" focusable="false">
@@ -172,6 +172,7 @@ M223 13.8l5.3 0.1 4.3 0.3 3.7 0.5-0.1 0.6-4.9 0.8-4.8 0.4-1.8 0.5 4.3 0-4.7 1.2-
 M305.8 13l12.5 1.5-3.7 0.8-7.6 0.1-10.8 0.2 1 0.4 7.1-0.3 6 0.7 3.9-0.6 1.7 0.7-2.2 1.2 5.1-0.7 9.7-0.8 6 0.4 1.1 0.8-8.2 1.4-1.1 0.5-6.4 0.3 4.6 0.1-2.3 1.5-1.6 1.3 0.1 2.2 2.4 1.3-3.2 0.1-3.3 0.6 3.7 1.1 0.5 1.7-2.1 0.2 2.6 1.7-4.5 0.2 2.3 0.8-0.6 0.7-2.8 0.3-2.8 0 2.5 1.3 0 0.9-4-0.8-1 0.5 2.7 0.5 2.6 1.3 0.8 1.6-3.6 0.4-1.5-0.8-2.5-1.2 0.7 1.4-2.3 1 5.2 0.1 2.8 0.1-5.4 1.8-5.4 1.6-5.8 0.6-2.3 0.1-2 0.7-2.8 2.1-4.3 1.4-1.4 0.1-2.7 0.5-2.8 0.5-1.7 1.2-0.1 1.4-1 1.3-3.2 1.6 0.8 1.6-0.9 1.7-1.1 1.9-2.8 0.1-2.9-1.6-4 0-2-1.1-1.3-2-3.5-2.5-1-1.3-0.3-1.8-2.7-1.8 0.7-1.5-1.3-0.7 1.9-2.3 3-0.8 0.8-0.8 0.5-1.6-2.3 0.8-1.1 0.2-1.8 0.3-2.5-0.6-0.1-1.4 0.8-1 1.8-0.1 4.1 0.6-3.4-1.3-1.8-0.7-2 0.3-1.7-0.5 2.3-1.9-1.3-0.7-1.5-1.4-2.4-2.1-2.6-0.8 0-0.8-5.3-1.2-4.3-0.2-5.3 0.1-4.9 0.2-2.3-0.7-3.5-1.2 5.2-0.6 4.1-0.2-8.6-0.5-4.5-0.8 0.3-0.8 7.6-0.9 7.3-1 0.8-0.7-5.4-0.7 1.7-0.8 6.9-1.4 2.9-0.2-0.8-0.9 4.7-0.6 6.2-0.3 6.1 0 2.2 0.6 5.3-1.1 4.8 0.8 2.8 0.1 4.2 0.7-4.8-1.1 0.3-0.9 6.7-1.2 7 0.1 2.6-0.7 7-0.2z"/>
       </svg>
     </div>
+    <p id="node-map-detail" class="sub muted" hidden>Point to or focus a marker for details.</p>
   </div>
   <div id="node-map-list" hidden>
     <h3 id="node-map-list-title">Locations by city and country</h3>
