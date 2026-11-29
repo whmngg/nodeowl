@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NodeOwl Dashboard</title>
+<style>
+:root{color-scheme:light dark;--surface:#f4f7fa;--card:#fff;--ink:#172638;--muted:#4b5e72;--border:#cfdae5;--accent:#164e85}
+@media(prefers-color-scheme:dark){:root{--surface:#101922;--card:#17232f;--ink:#ecf3fa;--muted:#aabaca;--border:#334559;--accent:#97caff}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--surface);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:32px 16px 48px}header{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+h1,h2,h3,p{margin:0}h1{font-size:2rem;letter-spacing:-.035em}h2{font-size:1.2rem}h3{font-size:1.05rem}
+.sub,.detail{color:var(--muted);font-size:.9rem}button{font:inherit;color:var(--ink)} :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:14px;overflow-wrap:anywhere}
+.fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px}.node{border:1px solid var(--border);border-radius:8px;padding:14px}
+.node-title{display:flex;justify-content:space-between;gap:12px}.metrics{display:flex;flex-wrap:wrap;gap:10px 24px;margin:12px 0}.metrics dt{font-size:.85rem;color:var(--muted)}.metrics dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.events{padding:0;list-style:none;margin:12px 0 0}.events li{border-top:1px solid var(--border);padding:10px 0}.overview-text{margin-top:8px}
+</style>
+</head>
+<body><main>
+<header><div><h1>NodeOwl</h1><p class="sub">Fleet monitoring</p></div><p class="sub" id="refreshed" aria-live="polite">Loading controller data…</p></header>
+<div id="overview">
+<section class="card" aria-labelledby="nodes-heading"><h2 id="nodes-heading">Nodes</h2><div class="fleet" id="nodes"></div></section>
+<section class="card" aria-labelledby="events-heading"><h2 id="events-heading">Possible inbound port scans</h2>
+<p class="sub overview-text">Alerts flag activity across five or more distinct destination ports from one source in ten minutes. They do not identify who is behind the traffic.</p>
+<ul class="events" id="events"></ul></section>
+</div>
+<!--MAP-->
+</main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time=stamp=>stamp==null?'Not yet seen':new Date(stamp*1000).toLocaleString();
+const pct=n=>n==null?'—':`${Number(n).toFixed(1)}%`;
+const states={online:'Online',stale:'Stale',never_seen:'Awaiting data'};
+const update=document.querySelector('#refreshed');
+async function refresh(){
+  try{
+    const response=await fetch('/api/status');
+    if(!response.ok) throw Error(`HTTP ${response.status}`);
+    const {nodes,events}=await response.json();
+    document.querySelector('#nodes').innerHTML=nodes.map(n=>`<article class="node">
+      <div class="node-title"><h3>${esc(n.name)}</h3><span>${esc(states[n.status]??'Unknown')}</span></div>
+      <p class="detail">Last seen: ${esc(time(n.last_seen))}${n.poll_failed?' · Latest poll failed':''}</p>
+      <dl class="metrics">${[['CPU','cpu_percent'],['Memory','memory_percent'],['Root disk','disk_percent']].map(([label,key])=>`<div><dt>${label}</dt><dd>${pct(n.metrics?.[key])}</dd></div>`).join('')}</dl>
+      <p class="detail">Firewall: ${esc(n.firewall??'Unknown')}<br>Kernel journal: ${esc(n.log_status??'Not sampled')}</p>
+    </article>`).join('');
+    document.querySelector('#events').innerHTML=events.length?events.map(e=>`<li><strong>${esc(e.node)}</strong> · ${esc(time(e.observed))}<br>
+      <span class="detail">${esc(e.source)} · ${e.ports.length} distinct ports: ${esc(e.ports.join(', '))}</span></li>`).join(''):'<li class="detail">No matching events in the last seven days.</li>';
+    update.textContent='Controller connected';
+    if(typeof window.renderNodeMap==='function') window.renderNodeMap(nodes);
+  }catch(err){update.textContent='Could not refresh controller data. Retrying…';}
+  finally{setTimeout(refresh,5000);}
+}
+refresh();
+</script>
+</body></html>

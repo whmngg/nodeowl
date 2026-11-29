@@ -1,18 +1,46 @@
 # NodeOwl
 
-Self-hosted monitoring and management for servers, VPS instances, and remote computers.
+Self-hosted fleet monitoring. The Linux pilot displays node health, last contact, firewall visibility, possible inbound scan events, and a world map with manually configured city-level locations.
 
-**Status:** Early planning. There is no runnable release yet.
+## Run the controller
 
-NodeOwl is designed around one controller, running on Linux or Windows, and lightweight agents on the machines it manages. The controller collects telemetry and presents fleet health, software inventory, and network events in one web dashboard.
+Requires Python 3.10+ and OpenSSH on the controller, and Python 3 and `journalctl` on the monitored Linux host. Use an existing SSH alias that can connect non-interactively and whose host key you have already verified. The SSH account needs read access to the relevant kernel journal. NodeOwl does not install anything on the remote host or change its firewall.
 
-## Planned capabilities
+```sh
+umask 077
+state="$HOME/.local/state/nodeowl"
+mkdir -p "$state"
+# First run only; keep the existing password on subsequent starts.
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$state/dashboard.password"
+chmod 600 "$state/dashboard.password"
+```
 
-- **Node health:** availability, last check-in, and CPU, memory, and disk usage.
-- **Software inventory:** installed packages and applications, including version changes.
-- **Firewall visibility and management:** inspect active rules first; add rule editing later with a preview, an audit trail, and rollback.
-- **Network event monitoring:** passively detect patterns consistent with inbound port scanning on managed nodes using local firewall and network events. Alerts show what was observed, not who was responsible.
+Save a node inventory in `$state/nodes.json`, replacing the SSH alias and city:
 
-## First milestone
+```json
+[
+  {
+    "id": "pilot",
+    "name": "Pilot node",
+    "ssh": "my-linux-alias",
+    "location": {"city": "London", "country": "United Kingdom", "lat": 51.5072, "lon": -0.1276}
+  }
+]
+```
 
-Connect a Linux agent to the controller, display its health and last check-in, and surface suspected inbound scans from firewall logs. Start in read-only mode before adding remote firewall changes.
+`location` is optional. Use a city center, not sensitive facility coordinates. The map does not use external tiles or IP geolocation.
+
+```sh
+python3 nodeowl.py --nodes "$state/nodes.json" --state "$state/events.sqlite3" \
+  --password-file "$state/dashboard.password"
+```
+
+Go to <http://127.0.0.1:8787/> and log in as `admin` using the contents of `dashboard.password`. For a browser on another machine, use `ssh -NT -L 8787:127.0.0.1:8787 <controller-ssh-alias>` and open the same URL locally. Do not expose this pilot's HTTP port to the internet.
+
+## What the pilot can see
+
+- The controller polls over SSH every 30 seconds. It marks a node stale 90 seconds after its last successful report. Health samples are kept in memory; alerts persist locally for up to seven days.
+- Scan detection is passive: it flags five distinct destination ports from the same public source IP within ten minutes in inbound `[UFW BLOCK]` records from the kernel journal. The sampler reads at most 1,000 recent kernel records per poll. It does not detect all scans, monitor allowed connections, or attribute source IPs to operators. Other firewalls can show basic status, but their log formats are not currently parsed.
+- Firewall rule editing, software inventory, and Windows support are not implemented.
+
+Run local tests with `python3 -m unittest -v`.
